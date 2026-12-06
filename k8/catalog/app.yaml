@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-service
+  namespace: ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog-service
+  template:
+    metadata:
+      labels:
+        app: catalog-service
+    spec:
+      containers:
+        - name: catalog-service
+          image: catalog-service:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8083
+          env:
+            - name: CATALOG_SERVICE_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: catalog-service-config
+                  key: CATALOG_SERVICE_DATASOURCE_URL
+            - name: CATALOG_SERVICE_DB_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: catalog-service-config
+                  key: CATALOG_SERVICE_DB_USERNAME
+            - name: CATALOG_SERVICE_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-service-secret
+                  key: CATALOG_SERVICE_DB_PASSWORD
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "384Mi"
+            limits:
+              cpu: "1000m"
+              memory: "768Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-service
+  namespace: ecommerce
+spec:
+  type: ClusterIP
+  selector:
+    app: catalog-service
+  ports:
+    - port: 8083
+      targetPort: 8083

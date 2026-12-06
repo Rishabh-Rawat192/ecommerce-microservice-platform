@@ -1,4 +1,4 @@
-FROM openjdk:17-jdk-slim AS build
+FROM eclipse-temurin:17-jdk-jammy AS build
 
 # Set the working directory
 WORKDIR /app
@@ -10,7 +10,7 @@ COPY . /app
 RUN ./mvnw clean package -DskipTests
 
 # Use a smaller base image for the runtime
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jre-jammy
 # Set the working directory
 WORKDIR /app
 # Copy the built application from the build stage

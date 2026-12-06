@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment # manages replica set
+metadata:
+  name: catalog-service-db
+  namespace: ecommerce
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog-service-db
+  template:
+    metadata:
+      labels:
+        app: catalog-service-db # must match spec.selector.matchLables
+    spec:
+      volumes:
+        - name: pgdata
+          persistentVolumeClaim:
+            claimName: catalog-service-db-pvc
+      containers:
+        - name: postgres
+          image: postgres:13
+          imagePullPolicy: IfNotPresent
+          ports: #informational + tooling metadata
+            - containerPort: 5432
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: catalog-service-config
+                  key: CATALOG_SERVICE_DB
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: catalog-service-config
+                  key: CATALOG_SERVICE_DB_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catalog-service-secret
+                  key: CATALOG_SERVICE_DB_PASSWORD
+          resources:
+            requests: # min resources reserved when pod is schedules
+              cpu: "200m" # 0.2 core (200 millicore)
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "500Mi"
+---
+apiVersion: v1
+kind: Service # provides stable virtual IP and dns entry for matchin pods
+metadata:
+  name: catalog-service-db
+  namespace: ecommerce
+spec:
+  type: ClusterIP #Expose the service only inside the cluster
+  selector:
+    app: catalog-service-db # routes to pods carry label app=catalog-service-db
+  ports:
+    - port: 5432 # client can connect to
+      targetPort: 5432 # Port on backed port where traffic is forwarded
+
+
+
